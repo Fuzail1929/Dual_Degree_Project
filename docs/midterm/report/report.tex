@@ -12,6 +12,7 @@
 \usepackage[table]{xcolor}
 \usepackage{caption}\captionsetup{font=small,labelfont=bf}
 \usepackage{algorithm}
+\usepackage[section]{placeins}
 \usepackage{algpseudocode}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}\setlist{itemsep=2pt,topsep=4pt}
@@ -104,7 +105,15 @@ So far I have produced:
 \end{enumerate}
 
 \section{Report structure}
-Chapter~\ref{ch:related} reviews related work and the gap I am addressing. Chapter~\ref{ch:method} describes my method, Chapter~\ref{ch:data} the data and experimental setup, and Chapter~\ref{ch:results} the preliminary results and what the errors show. Chapter~\ref{ch:plan} lays out the plan for the second phase and its risks.
+The report follows the order in which the work was done.
+\begin{itemize}
+  \item \textbf{Chapter~\ref{ch:related}, Related work}, groups prior work into domain models and benchmarks, grounded generation, abstention, parameter-efficient fine-tuning and structure-guided systems, and ends with a comparison table that sets out the gap (Table~\ref{tab:gap}).
+  \item \textbf{Chapter~\ref{ch:method}, Methodology}, covers how training contexts are built, the output format, LoRA, and the answer-only loss, with pseudocode and the reasons for each design choice.
+  \item \textbf{Chapter~\ref{ch:data}, Datasets and experimental setup}, describes the corpus, how the benchmark was built and checked, the leakage-free splits, the metrics and all hyperparameters.
+  \item \textbf{Chapter~\ref{ch:results}, Preliminary results}, reports the base-versus-fine-tuned comparison with confidence intervals, results by question type, training curves, and an error analysis.
+  \item \textbf{Chapter~\ref{ch:plan}, Work plan}, sets out what remains, the Phase 2 research questions, a bi-weekly schedule, the compute budget, decision points and risks.
+\end{itemize}
+Appendix~\ref{app:prompt} gives the exact prompt and worked examples, and Appendix~B the per-type scores. Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
 
 % ================================================================== 2
 \chapter{Related Work}\label{ch:related}
@@ -438,8 +447,40 @@ Most of the remaining weaknesses lie outside the model. My first priority is ret
 % ================================================================== 6
 \chapter{Work Plan and Risk Mitigation}\label{ch:plan}
 
+Phase 1 produced the benchmark, a working fine-tuning and scoring pipeline, and a first result on one model. Phase 2 (January--May 2027) has to turn that result into a claim that holds up: against stronger baselines, across models, with repeated runs, and under harder conditions.
+
+\section{Where the project stands}
+Table~\ref{tab:status} maps each objective from Section~1.3 to its current status.
+
+\begin{table}[h]
+\centering
+\caption[Status of objectives]{The benchmark and pipeline are complete; the comparison with larger models and the ablations are the main open work.}
+\label{tab:status}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} l >{\raggedright\arraybackslash}X}
+\toprule
+Objective & Status & Remaining work \\
+\midrule
+Grounded, leakage-free benchmark & Done & Human spot-check of 100 test items \\
+Fine-tune a small model & One model done & v2 recipe; 2--3 more base models \\
+Reliability metrics with intervals & Done (scorer v2) & LLM judge for descriptive answers; retrieval-aware reporting \\
+Comparison with general-purpose models & Base model only & Small, 8--30B open and commercial API models \\
+Failure modes and design choices & Error analysis done & Ablations; robustness tests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Research questions for Phase 2}
+Each question has a fixed success criterion, decided now so that the results cannot be read selectively later.
+\begin{description}
+  \item[RQ1 (main comparison).] Does the fine-tuned small model match or beat larger open models and commercial APIs on reliability? \emph{Success:} a higher composite score than every zero-shot baseline, with non-overlapping 90\% intervals, and trap abstention of at least 90\%.
+  \item[RQ2 (generality).] Does the gain come from the data rather than from one base model? \emph{Success:} at least two more base models, from different families, gain 10 or more composite points after fine-tuning.
+  \item[RQ3 (design choices).] Which choices matter: the distractor, LoRA rank, the PEFT method, training-set size, and the number of epochs? \emph{Success:} each ablation reported with intervals over three seeds, and a clear statement of which choices change the result and which do not.
+  \item[RQ4 (robustness).] Does the model stay reliable when questions are rephrased and retrieval is harder? \emph{Success:} composite score falls by less than 5 points under each stress condition.
+\end{description}
+
 \section{Schedule}
-Figure~\ref{fig:gantt} shows the plan for January to May 2027 in two-week blocks; Table~\ref{tab:plan} lists the deliverable of each block. Baselines come first, so that the main comparison is available early even if later ablations slip.
+Figure~\ref{fig:gantt} shows the plan in two-week blocks, and Table~\ref{tab:plan} lists what each block delivers and how I will know it is done. Baselines come first, so that the main comparison exists early even if later work slips. The last four weeks are kept for analysis and writing, which also leaves a buffer.
 
 \begin{figure}[h]
 \centering
@@ -450,45 +491,94 @@ Figure~\ref{fig:gantt} shows the plan for January to May 2027 in two-week blocks
 
 \begin{table}[h]
 \centering
-\caption[Bi-weekly work plan]{Bi-weekly milestones for Phase 2.}
+\caption[Bi-weekly work plan]{Bi-weekly plan for Phase 2. Each block ends with a concrete check.}
 \label{tab:plan}
 \small
-\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.3cm}}
 \toprule
-Block (2027) & Work & Deliverable \\
+Block (2027) & Work & Deliverable & Done when \\
 \midrule
-Jan 4--17 & Fix evaluation retrieval coverage; score full 200-question test set; start zero-shot baselines & Scorer v2 results on 200 questions \\
-Jan 18--31 & Zero-shot runs: small open models, 8--30B open models, API models; v2 training data (more answerable date/number and cross-reference examples) & Baseline table \\
-Feb 1--14 & Train v2 (one epoch, adjusted learning rate); fine-tune Qwen3.5-2B & v2 vs v1 comparison \\
-Feb 15--28 & Fine-tune one model from another family (e.g.\ Gemma or Llama); start rank and epoch ablations & Cross-model results \\
-Mar 1--14 & LoRA vs DoRA vs QLoRA; rank 8/16/32 & PEFT ablation table \\
-Mar 15--28 & With vs without distractor; training-set size 50/60/70/100\%; three seeds per configuration & Learning curve, seed variance \\
-Mar 29--Apr 11 & Paraphrased questions; harder retrieval with more distractors & Robustness table \\
-Apr 12--25 & LLM judge for descriptive and multi-hop answers; human rating of 50 answers; spot-check 100 benchmark items & Judge--human agreement \\
-Apr 26--May 23 & Error analysis per model, thesis writing, release of data, code and adapters & Thesis and final defence \\
+Jan 4--17 & Fix retrieval coverage of evaluation contexts; score the full 200-question test set & Scorer v2 results on 200 questions & No answerable item lacks its evidence \\
+Jan 18--31 & Zero-shot runs: small, 8--30B open and API models; build v2 training data (more date, number and cross-reference examples) & Baseline table (RQ1) & All baselines scored with intervals \\
+Feb 1--14 & Train v2 (one epoch, adjusted learning rate); fine-tune Qwen3.5-2B & v2 vs v1 comparison & False refusal (evidence retrieved) $\le$ base model \\
+Feb 15--28 & Fine-tune a model from another family (e.g.\ Gemma or Llama); start rank and epoch ablations & Cross-model results (RQ2) & Three base models compared \\
+Mar 1--14 & LoRA vs DoRA vs QLoRA; rank 8/16/32 & PEFT ablation table (RQ3) & All variants scored \\
+Mar 15--28 & With vs without distractor; training-set size 50/60/70/100\%; seeds for the chosen setting & Learning curve, seed variance & Final configuration frozen \\
+Mar 29--Apr 11 & Paraphrased questions; harder retrieval with more distractors & Robustness table (RQ4) & Both stress tests scored \\
+Apr 12--25 & LLM judge for descriptive and multi-hop answers; human rating of 50 answers; spot-check 100 benchmark items & Judge--human agreement & Agreement reported; faulty items fixed \\
+Apr 26--May 23 & Error analysis per model; thesis; release of data, code and adapters & Thesis, final defence & Thesis submitted \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Risks and fallback plans}\label{sec:risk}
+\section{Compute budget}
+All training runs on Kaggle's free T4 GPUs, which allow 30 GPU-hours a week in sessions of up to 12 hours. The first run (two epochs, with evaluation of both models) finished within one session. Since validation loss is flat after one epoch, Phase 2 runs use one epoch.
+
+To keep the plan within budget, I will run each ablation setting once, and repeat with three seeds only the chosen configuration and the final model of each family. That gives about 20 training runs in total (Table~\ref{tab:budget}). At an assumed 2--3 GPU-hours per one-epoch run, to be measured on the first v2 run, this needs 40--60 GPU-hours across 12 weeks, well inside the 360 hours available. Evaluation is cheap by comparison: about 20 minutes per model for 105 questions.
+
 \begin{table}[h]
 \centering
-\caption[Risks and mitigations]{Main risks for Phase 2 and their fallbacks.}
+\caption[Planned training runs]{Planned training runs for Phase 2.}
+\label{tab:budget}
+\small
+\begin{tabular}{lr}
+\toprule
+Experiment & Training runs \\
+\midrule
+v2 recipe on Qwen3.5-4B & 1 \\
+Two more base models & 2 \\
+LoRA rank 8 and 32 & 2 \\
+DoRA and QLoRA & 2 \\
+Without distractor & 1 \\
+Training-set size 50/60/70\% & 3 \\
+Extra seeds for chosen configuration and final models (2 each $\times$ 4) & 8 \\
+\midrule
+Total & about 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Decision points}
+Four dated checkpoints keep the plan on track:
+\begin{itemize}
+  \item \textbf{January 31 (baselines in).} If a zero-shot baseline already beats the fine-tuned model on abstention and quoting, the thesis shifts from ``small beats large'' to ``what fine-tuning adds at each model size''.
+  \item \textbf{February 14 (v2 trained).} If v2 does not reduce false refusals without losing trap abstention, I keep the v1 recipe and spend the time on retrieval instead.
+  \item \textbf{March 28 (configuration frozen).} No new training variants after this date; any ablation not finished is dropped, starting with the 60\% data point.
+  \item \textbf{April 25 (results frozen).} Only analysis and writing after this date.
+\end{itemize}
+
+\section{Risks and fallback plans}\label{sec:risk}
+Table~\ref{tab:risk} lists the main risks, how likely and how serious each is, the early sign to watch for, and the fallback.
+
+\begin{table}[h]
+\centering
+\caption[Risks and mitigations]{Main risks for Phase 2. L = likelihood, I = impact (L/M/H = low, medium, high).}
 \label{tab:risk}
 \small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} c c >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
 \toprule
-Risk & Effect & Mitigation \\
+Risk & L & I & Early sign & Fallback \\
 \midrule
-GPU quota (Kaggle: 30 h/week, 12 h/session) & Too few runs for all ablations and seeds & One epoch per run (validation loss is flat after it); QLoRA for larger models; drop the least informative ablation (60\% data) first \\
-API cost and data policy & Commercial baselines limited & Only 200 public test questions are sent; batch requests; report cost per 1,000 answers \\
-LLM-judge bias & Descriptive scores unreliable & Validate the judge against 50 human ratings; report agreement; use a judge from a different model family \\
-Benchmark errors (no human review) & Some references may be wrong & Human spot-check of 100 test items; correct or drop faulty items before final runs \\
-The fine-tuned model does not beat larger models on every metric & Weaker headline claim & Report every metric with intervals; emphasise reliability per unit of cost and on-premises deployability \\
-Retrieval remains the bottleneck & Model gains masked by missing evidence & Report metrics conditioned on retrieval; optional extension: a structured verifier that checks quotes and numbers against passages before an answer is returned, inspired by ARGUS \citep{yang2025argus} \\
+GPU quota too small for all runs & M & M & A one-epoch run takes over 4 h & QLoRA for larger models; fewer seeds on ablations; drop the 60\% data point first \\
+Library or model-version breakage & M & M & Notebook errors after package updates (seen twice in Phase 1) & Pin library versions in the notebook; keep the working environment recorded \\
+Retrieval remains the bottleneck & H & M & Many answerable items still lack evidence after the fix & Report metrics conditioned on retrieval; optional structured verifier that checks quotes and numbers before answering, inspired by ARGUS \citep{yang2025argus} \\
+Fine-tuned model does not beat larger models & M & H & Baseline table (Jan 31) & Report every metric with intervals; frame the result as reliability per unit of cost and on-premises deployability \\
+LLM-judge bias & M & M & Low agreement with the 50 human ratings & Use a judge from a different model family; report agreement; fall back to human ratings on a sample \\
+Benchmark errors (no human review yet) & M & M & Spot-check finds faulty items & Correct or drop faulty items before final runs; report the error rate \\
+API cost or terms of use & L & L & Cost per 1,000 answers above budget & Only the 200 public test questions are sent; batch requests; fewer API models \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Final deliverables}
+By the final defence, the project will deliver:
+\begin{enumerate}
+  \item a results table of all models and metrics, with intervals;
+  \item ablation, robustness and learning-curve results;
+  \item an error analysis for each model;
+  \item a public release of the benchmark, code, training notebook and adapters;
+  \item the thesis.
+\end{enumerate}
 
 % ------------------------------------------------------------------ references
 \clearpage
