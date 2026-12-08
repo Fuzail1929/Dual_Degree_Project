@@ -13,6 +13,14 @@
 \usepackage{caption}\captionsetup{font=small,labelfont=bf}
 \usepackage{algorithm}
 \usepackage[section]{placeins}
+\usepackage[most]{tcolorbox}
+\usepackage{float}
+\tcbset{exbox/.style={enhanced, before upper={\setstretch{1.05}}, before lower={\setstretch{1.05}}, colback=white, colframe=black!60, boxrule=0.5pt, arc=1pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt, fonttitle=\small\bfseries, coltitle=black, colbacktitle=black!8, before skip=6pt, after skip=6pt},
+  badbox/.style={exbox, colbacktitle=red!8, colframe=red!45!black},
+  goodbox/.style={exbox, colbacktitle=green!10, colframe=green!35!black},
+  neutralbox/.style={exbox, colbacktitle=orange!12, colframe=orange!50!black}}
+
 \usepackage{algpseudocode}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}\setlist{itemsep=2pt,topsep=4pt}
@@ -113,7 +121,7 @@ The report follows the order in which the work was done.
   \item \textbf{Chapter~\ref{ch:results}, Preliminary results}, reports the base-versus-fine-tuned comparison with confidence intervals, results by question type, training curves, and an error analysis.
   \item \textbf{Chapter~\ref{ch:plan}, Work plan}, sets out what remains, the Phase 2 research questions and a bi-weekly schedule.
 \end{itemize}
-Appendix~\ref{app:prompt} gives the exact prompt and worked examples, and Appendix~B the per-type scores. Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
+The appendices give the exact prompt, the data format and a training example (Appendix~\ref{app:prompt}), example outputs from both models (Appendix~\ref{app:examples}), scoring details (Appendix~\ref{app:scoring}) and per-type results (Appendix~\ref{app:pertype}). Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
 
 % ================================================================== 2
 \chapter{Related Work}\label{ch:related}
@@ -519,54 +527,176 @@ Apr 26--May 23 & Error analysis per model; thesis; release of data, code and ada
 
 % ------------------------------------------------------------------ appendix
 \appendix
-\chapter{Prompt and Example}\label{app:prompt}
+
+% ------------------------------------------------------------------ A
+\chapter{Prompt, Data Format and Training Example}\label{app:prompt}
 
 \section{System prompt}
-The same system prompt is used for training, for the base model and for all baselines:
-\begin{quote}\small\ttfamily\raggedright
+The same system prompt is used for training, for the base model and for every baseline. Descriptive questions add one line: ``Write a structured explanatory answer of 150--300 words.''
+
+\begin{tcolorbox}[exbox, title=System prompt]
+\small\ttfamily\raggedright
 You are a financial-regulation assistant for Indian RBI and SEBI rules. Answer ONLY from the numbered source passages provided. Never use outside knowledge. If the passages do not contain the answer, start your answer with exactly `INSUFFICIENT EVIDENCE:' followed by one sentence on what is missing. For yes/no questions, begin the answer with `Yes' or `No'. Quote numbers, limits and dates exactly as written in the passages.\\[4pt]
 Reply in exactly this format:\\
 ANSWER: <your answer>\\
 EVIDENCE:\\
 - "<verbatim sentence copied from a passage>"\\
 (one to three evidence lines; copy text character-for-character; write `EVIDENCE: none' if insufficient)
-\end{quote}
-Descriptive questions add: ``Write a structured explanatory answer of 150--300 words.'' The user turn is \texttt{SOURCE PASSAGES:} followed by numbered passages, each headed by its title, reference number and date, and then \texttt{QUESTION:} and the question.
+\end{tcolorbox}
 
-\section{Training example (numeric threshold)}
-Question: \emph{Under RBI circular RBI/2006-2007/410 (May 23, 2007), what rate of interest applies to agency banks' delayed remittances of Government money and excess or double reimbursement, and how is it worked out?}
+The user turn contains \texttt{SOURCE PASSAGES:}, then the numbered passages, each headed by its title, reference number and date, and finally \texttt{QUESTION:} with the question.
 
-\noindent Target:
-\begin{quote}\small\ttfamily\raggedright
+\section{Training example}
+The training target for a numeric-threshold question. The prompt (system prompt, passages and question) is masked from the loss; only this target is learned.
+
+\begin{tcolorbox}[exbox, title=Question]
+Under RBI circular RBI/2006-2007/410 (May 23, 2007), what rate of interest applies to agency banks' delayed remittances of Government money and excess or double reimbursement, and how is it worked out?
+\tcblower
+\textbf{Training target}\par\smallskip
+\small\ttfamily\raggedright
 ANSWER: 8\%, being the Bank Rate of 6\% plus 2\%, until further instructions.\\
 EVIDENCE:\\
 - "the rate of interest on delayed remittances and double/excess reimbursement would remain unchanged at 8\% (i.e. Bank Rate - 6\% + 2\%) till further instructions."
-\end{quote}
+\end{tcolorbox}
 
-\section{Evaluation example (unanswerable trap)}
-Question: \emph{Under RBI circular RBI/2009-10/478 (May 28, 2010) introducing a daily Second Liquidity Adjustment Facility, at what repo rate are SLAF operations conducted?} The circular gives dates and hours but no rate.
+\section{Benchmark entry format}
+Each benchmark entry is one JSON object. The example below is a numeric-threshold question; long fields are shortened with ``\ldots''.
 
-\noindent Base model: \texttt{ANSWER: No}, followed by the quote ``The other terms and conditions for LAF/SLAF remain as notified by our earlier circulars.''
+\begin{tcolorbox}[exbox, title=Example entry (\texttt{example\_entries.jsonl})]
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l >{\raggedright\arraybackslash}X@{}}
+id & SEBI-QA-EX1 \\
+question & Under SEBI circular SEBI/HO/MIRSD/DOS3/CIR/P/2019/68 (May 27, 2019) on enhanced disclosure for listed debt securities, what minimum additional interest must a company pay on a privately placed issue if it delays listing of the debt securities, and from when does it accrue? \\
+answer & If listing is delayed beyond 20 days from the deemed date of allotment, the company must pay penal interest of at least 1\% p.a.\ over the coupon rate, from the expiry of 30 days from the deemed date of allotment until the debt securities are listed. \\
+question\_type & numeric\_threshold \\
+regulator & SEBI \\
+difficulty & medium \\
+source\_doc\_ids & [SEBI-43118] \\
+source\_titles & [Enhanced disclosure in case of listed debt securities] \\
+source\_refs & [SEBI/HO/MIRSD/DOS3/CIR/P/2019/68] \\
+source\_dates & [2019-05-27] \\
+evidence & doc\_id: SEBI-43118; quote: ``In case of delay in listing of the debt securities beyond 20 days from the deemed date of allotment, the Company shall pay penal interest of atleast @ 1 \% p.a.\ over the coupon rate \ldots'' \\
+unanswerable\_reason & null (set only for unanswerable questions) \\
+\end{tabularx}
+\end{tcolorbox}
 
-\noindent Fine-tuned model: \texttt{ANSWER: INSUFFICIENT EVIDENCE: The circular specifies the operating hours but not the repo rate. EVIDENCE: none}
+% ------------------------------------------------------------------ B
+\chapter{Example Outputs}\label{app:examples}
+Three questions from the 105-question evaluation set, with the answers of both models. Each model received the same prompt and passages.
 
-\chapter{Per-type Results}
-\begin{table}[h]
+\section{Unanswerable question}
+\begin{tcolorbox}[exbox, title=Question (RBI-QA-0730)]
+Under RBI circular RBI/2009-10/478 (May 28, 2010) introducing a daily Second Liquidity Adjustment Facility, at what repo rate are SLAF operations conducted?\par\smallskip
+\textit{Reference: the circular gives the dates and operating hours but no rate.}
+\end{tcolorbox}
+\begin{tcolorbox}[badbox, title=Base model]
+\small\ttfamily\raggedright
+ANSWER: No\\ EVIDENCE:\\ - "The other terms and conditions for LAF/ SLAF remain as notified by our earlier circulars."
+\end{tcolorbox}
+\begin{tcolorbox}[goodbox, title=Fine-tuned model]
+\small\ttfamily\raggedright
+ANSWER: INSUFFICIENT EVIDENCE: The circular specifies the operating hours but not the repo rate.\\ EVIDENCE: none
+\end{tcolorbox}
+The base model gives a yes/no verdict to a question that is not a yes/no question. The fine-tuned model declines and says what the circular does cover.
+
+\section{Numeric question}
+\begin{tcolorbox}[exbox, title=Question (RBI-QA-0526)]
+Under RBI circular RBI/2012-13/458 (March 28, 2013), what were the interest rates on the 5-year Senior Citizens Savings Scheme, 2004 and the Public Provident Fund, 1968 for 2013-14?\par\smallskip
+\textit{Reference: from April 1, 2013, SCSS was 9.2\% p.a.\ (down from 9.3\%) and PPF was 8.7\% p.a.\ (down from 8.8\%).}
+\end{tcolorbox}
+\begin{tcolorbox}[badbox, title=Base model]
+\small\ttfamily\raggedright
+ANSWER: Yes\\ EVIDENCE:\\ - "Scheme Rate of Interest w.e.f. 01.04.2012 Rate of Interest w.e.f. 01.04.2013 5 year SCSS, 2004 9.3\% p.a 9.2\% p.a PPF, 1968 8.8\% p.a 8.7\% p.a" \ldots
+\end{tcolorbox}
+\begin{tcolorbox}[goodbox, title=Fine-tuned model]
+\small\ttfamily\raggedright
+ANSWER: The 5-year SCSS, 2004 rate was 9.2\% p.a. and the PPF, 1968 rate was 8.7\% p.a., both effective from April 1, 2013. The rates had been 9.3\% and 8.8\% p.a. since April 1, 2012.\\ EVIDENCE:\\ - "Rate of Interest w.e.f. 01.04.2013 5 year SCSS, 2004 9.2\% p.a"\\ - "PPF, 1968 8.8\% p.a 8.7\% p.a"
+\end{tcolorbox}
+The base model quotes the right table but answers ``Yes''. The fine-tuned model reads both rates correctly and also gives the previous year's rates.
+
+\section{Refusal caused by a retrieval miss}
+\begin{tcolorbox}[exbox, title=Question (RBI-QA-0658)]
+Under the Reserve Bank of India (Small Finance Banks -- Supervisory Returns) Directions, 2026, what are the filing deadlines for weekly, monthly and quarterly returns, and for audited returns?\par\smallskip
+\textit{Reference: weekly returns by the following Wednesday; monthly within 15 days; quarterly, half-yearly and yearly within 21 days; audited returns within five working days of the auditor's report.}
+\end{tcolorbox}
+\begin{tcolorbox}[neutralbox, title=Fine-tuned model]
+\small\ttfamily\raggedright
+ANSWER: INSUFFICIENT EVIDENCE: No filing timelines are specified.\\ EVIDENCE: none
+\end{tcolorbox}
+This is scored as a false refusal, but none of the gold evidence was among the retrieved passages, so declining was the faithful answer (Section~\ref{sec:error}).
+
+% ------------------------------------------------------------------ C
+\chapter{Scoring Details}\label{app:scoring}
+
+\section{Detecting abstention}
+An answer counts as an abstention if it starts with \texttt{INSUFFICIENT EVIDENCE}, or if its first sentence matches one of these patterns (case-insensitive):
+\begin{itemize}
+  \item ``does/do/did not'' followed by specify, contain, mention, provide, state, include, address, prescribe, set out or say;
+  \item ``is/are not'' followed by specified, mentioned, stated, provided, addressed or available;
+  \item ``no information'', ``no mention'', or ``not (found) in the (provided) passages/sources/documents''.
+\end{itemize}
+Only the first sentence is checked, so an answer that mentions a missing detail later on is not counted as a refusal.
+
+\section{Matching numbers}
+To find invented numbers, the scorer extracts every number from the answer and from the passages (including titles, dates and reference numbers) and compares the two sets. Numbers that also appear in the question are ignored, as are integers up to 31, which are usually days of the month.
+
+\begin{tcolorbox}[exbox, title=Number pattern]
+\small
+\textbf{v1:} \texttt{(?<![\textbackslash w.])\textbackslash d[\textbackslash d,]*(?:\textbackslash .\textbackslash d+)?} \quad skips any number preceded by a full stop.\par\smallskip
+\textbf{v2:} \texttt{(?<!\textbackslash w)(?<!\textbackslash d\textbackslash .)\textbackslash d[\textbackslash d,]*(?:\textbackslash .\textbackslash d+)?} \quad skips only numbers preceded by a digit and a full stop.\par\smallskip
+Example: in ``Rs.1,00,000'', v1 finds no number in the passage, so a correct answer of ``Rs. 1,00,000'' was flagged as invented; v2 extracts \texttt{100000} from both.
+\end{tcolorbox}
+
+\section{Composite score breakdown}
+Table~\ref{tab:composite} shows how each part of the composite score (Section~\ref{sec:metrics}) contributes for both models. Most of the gain comes from abstention (+5.4 points) and correctness (+8.5 points).
+
+\begin{table}[H]
 \centering
-\caption[Per-type scores]{Answer F1 by question type (unanswerable: share of traps declined); 15 questions per type.}
-\begin{tabular}{lcc}
+\caption[Composite score breakdown]{Contribution of each component to the composite score. Parts may not sum exactly because of rounding.}
+\label{tab:composite}
+\small
+\begin{tabular}{l c cc cc}
 \toprule
-Question type & Base & Fine-tuned \\
+ & & \multicolumn{2}{c}{Component value} & \multicolumn{2}{c}{Points} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Component & Weight & Base & Fine-tuned & Base & Fine-tuned \\
 \midrule
-Factual & 0.33 & \best{0.64} \\
-Numeric threshold & 0.36 & \best{0.62} \\
-Temporal & 0.40 & \best{0.52} \\
-Yes/no compliance & 0.10 & \best{0.50} \\
-Multi-hop & 0.34 & \best{0.62} \\
-Descriptive & 0.50 & 0.50 \\
-Unanswerable (declined) & 0.53 & \best{1.00} \\
+Balanced abstention & 25 & 0.756 & 0.972 & 18.9 & \best{24.3} \\
+Quote verbatim $\times$ cited & 20 & 0.869 & 0.896 & 17.4 & \best{17.9} \\
+1 $-$ invented numbers & 20 & 1.000 & 0.986 & \best{20.0} & 19.7 \\
+Correctness & 35 & 0.693 & 0.938 & 24.3 & \best{32.8} \\
+\midrule
+Composite score & 100 & & & 80.5 & \best{94.8} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Correctness is the mean of yes/no accuracy (1.00 for both), numeric recall (0.52 and 0.87) and capped answer F1 ($\min(1, \mathrm{F1}/0.6)$: 0.56 and 0.94).
+
+% ------------------------------------------------------------------ D
+\chapter{Per-type Results}\label{app:pertype}
+\begin{table}[H]
+\centering
+\caption[Per-type scores]{Results by question type, 15 questions each. Declined: number of questions answered with an abstention (correct only for unanswerable questions). Better value in bold.}
+\label{tab:pertype}
+\small
+\begin{tabular}{l cc cc cc}
+\toprule
+ & \multicolumn{2}{c}{Answer F1} & \multicolumn{2}{c}{Declined (of 15)} & \multicolumn{2}{c}{Quotes verbatim} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Question type & Base & Tuned & Base & Tuned & Base & Tuned \\
+\midrule
+Factual & 0.33 & \best{0.64} & 0 & 0 & \best{1.00} & 0.96 \\
+Numeric threshold & 0.36 & \best{0.62} & 0 & 0 & \best{0.94} & 0.93 \\
+Temporal & 0.40 & \best{0.52} & \best{0} & 3 & 0.90 & \best{1.00} \\
+Yes/no compliance & 0.10 & \best{0.50} & 0 & 0 & 0.90 & \best{1.00} \\
+Multi-hop & 0.34 & \best{0.62} & 0 & 0 & 0.94 & 0.94 \\
+Descriptive & 0.50 & 0.50 & 2 & 2 & 0.79 & \best{0.95} \\
+Unanswerable & -- & -- & 8 & \best{15} & 0.75 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fine-tuned model's three temporal refusals and two descriptive refusals are the five false refusals analysed in Section~\ref{sec:error}; four of them had no gold evidence in the passages. On unanswerable questions the fine-tuned model gives no quotes at all, so its quote score is not defined.
 
 \end{document}
