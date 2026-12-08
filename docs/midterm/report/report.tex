@@ -188,7 +188,7 @@ A complementary line of work makes reasoning explicit. Logic-LM translates probl
 Graphs also help retrieval. GraphRAG builds an entity knowledge graph from a corpus with an LLM and summarises communities of related entities; on global questions over corpora of about a million tokens, it gives more comprehensive and diverse answers than conventional RAG \citep{edge2024graphrag}. For representing financial knowledge formally, the Financial Industry Business Ontology (FIBO) defines unambiguous shared meanings for financial concepts so that data from different sources can be reconciled \citep{bennett2013fibo}.
 
 \section{Findings from my literature study}\label{sec:litfindings}
-During Phase 1 I studied the papers below in depth and presented two of them: the fine-tuning survey of \citet{parthasarathy2024ultimate} and the ARGUS paper \citep{yang2025argus}. I also wrote a research proposal for a neuro-symbolic extension of this project. Table~\ref{tab:litfindings} records what I took from each, and Appendix~\ref{app:slides} reproduces key slides from the two presentations.
+During Phase 1 I studied the papers below in depth and presented two of them: the fine-tuning survey of \citet{parthasarathy2024ultimate} and the ARGUS paper \citep{yang2025argus}. I also wrote a research proposal for a neuro-symbolic extension of this project \citep{fuzail2026proposal}. Table~\ref{tab:litfindings} records what I took from each, and Appendix~\ref{app:slides} reproduces key slides from the two presentations.
 
 \begin{table}[h]
 \centering
@@ -199,11 +199,11 @@ During Phase 1 I studied the papers below in depth and presented two of them: th
 \toprule
 Source & Key finding & How it shapes this project \\
 \midrule
-Fine-tuning survey \citep{parthasarathy2024ultimate} (presented) & Fine-tuning is a seven-stage lifecycle, from data preparation to monitoring, not a single training step. PEFT methods such as LoRA, QLoRA and DoRA approach full fine-tuning at a fraction of the memory; learning rate, batch size and epochs are the key hyperparameters. & I organised the project along this pipeline, chose LoRA so that training fits a free 16 GB GPU, tracked epochs (one is enough, Section~\ref{sec:ablations}), and planned a LoRA vs QLoRA vs DoRA comparison. \\
-ARGUS \citep{yang2025argus} (presented) & A fine-tuned T5-Large guided by an explicit argument graph beat zero-shot and Tree-of-Thought GPT-4 on all four expert-rated criteria (accuracy 4.22 vs 4.01). Reasoning over the graph beat giving the same graph as text (4.22 vs 3.65). Errors in the first stage cascade into later ones. & The premise that a small model with explicit structure can beat a large prompted one; a structured output (answer plus verified evidence) instead of free text; ablations framed as questions; and attention to cascading errors, which appear here as retrieval misses. \\
+Fine-tuning survey \citep{parthasarathy2024ultimate} (presented \citep{fuzail2026ftslides}) & Fine-tuning is a seven-stage lifecycle, from data preparation to monitoring, not a single training step. PEFT methods such as LoRA, QLoRA and DoRA approach full fine-tuning at a fraction of the memory; learning rate, batch size and epochs are the key hyperparameters. & I organised the project along this pipeline, chose LoRA so that training fits a free 16 GB GPU, tracked epochs (one is enough, Section~\ref{sec:ablations}), and planned a LoRA vs QLoRA vs DoRA comparison. \\
+ARGUS \citep{yang2025argus} (presented \citep{fuzail2026argusslides}) & A fine-tuned T5-Large guided by an explicit argument graph beat zero-shot and Tree-of-Thought GPT-4 on all four expert-rated criteria (accuracy 4.22 vs 4.01). Reasoning over the graph beat giving the same graph as text (4.22 vs 3.65). Errors in the first stage cascade into later ones. & The premise that a small model with explicit structure can beat a large prompted one; a structured output (answer plus verified evidence) instead of free text; ablations framed as questions; and attention to cascading errors, which appear here as retrieval misses. \\
 GraphRAG \citep{edge2024graphrag} & An LLM-built entity graph with community summaries answers corpus-wide questions more comprehensively than conventional RAG. & Multi-hop questions link amendments to the regulations they change; a graph of documents and cross-references is a candidate retrieval upgrade for Phase 2. \\
 FIBO \citep{bennett2013fibo} & A formal ontology gives financial concepts one unambiguous meaning across data sources. & A shared vocabulary for entities, obligations and thresholds if a structured verifier is added. \\
-My research proposal (ARGUS-Compliance) & Separating language understanding (a neural parser) from compliance reasoning (a knowledge graph and rule engine) could make verdicts traceable and repeatable. & A longer-term extension. My error analysis shows where such a verifier would help most: checking that quotes and numbers come from the passages, and declining when evidence is missing. \\
+My research proposal, ARGUS-Compliance \citep{fuzail2026proposal} & Separating language understanding (a neural parser) from compliance reasoning (a knowledge graph and rule engine) could make verdicts traceable and repeatable. & A longer-term extension. My error analysis shows where such a verifier would help most: checking that quotes and numbers come from the passages, and declining when evidence is missing. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -807,7 +807,7 @@ The presentation covered the evolution of language models, types of fine-tuning,
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{slides_finetuning_survey.png}
-\caption[Slides: fine-tuning survey]{Key slides from my presentation of \citet{parthasarathy2024ultimate}: the seven-stage pipeline, the hyperparameters that control training, full fine-tuning vs PEFT, LoRA, a comparison of LoRA, QLoRA and DoRA, and the main challenges.}
+\caption[Slides: fine-tuning survey]{Key slides from my presentation \citep{fuzail2026ftslides} of \citet{parthasarathy2024ultimate}: the seven-stage pipeline, the hyperparameters that control training, full fine-tuning vs PEFT, LoRA, a comparison of LoRA, QLoRA and DoRA, and the main challenges.}
 \label{fig:slides_ft}
 \end{figure}
 
@@ -817,7 +817,7 @@ The presentation covered the ARGUS pipeline (argument-graph parser, relational G
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{slides_argus_paper.png}
-\caption[Slides: ARGUS paper]{Key slides from my presentation of \citet{yang2025argus}: the architecture, the flaw-guided generator, the flaw taxonomy, the experimental setup, the expert ratings in which ARGUS beats every baseline including GPT-4, and the limitations.}
+\caption[Slides: ARGUS paper]{Key slides from my presentation \citep{fuzail2026argusslides} of \citet{yang2025argus}: the architecture, the flaw-guided generator, the flaw taxonomy, the experimental setup, the expert ratings in which ARGUS beats every baseline including GPT-4, and the limitations.}
 \label{fig:slides_argus}
 \end{figure}
 
