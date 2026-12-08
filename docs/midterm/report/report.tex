@@ -50,7 +50,7 @@
 \vfill
 {\large Wadhwani School of Data Science and AI\\Indian Institute of Technology Madras\\[6pt]December 2026\par}
 \vspace{0.2in}
-{\small Code and data: \href{https://github.com/Fuzail1929/ARGUS_PROJECT}{\texttt{github.com/Fuzail1929/ARGUS\_PROJECT}}\par}
+{\small Code and data: \href{https://github.com/Fuzail1929/Dual_Degree_Project}{\texttt{github.com/Fuzail1929/Dual\_Degree\_Project}}\par}
 \end{titlepage}
 
 % ------------------------------------------------------------------ abstract
@@ -61,7 +61,7 @@ A compliance officer who asks about an RBI or SEBI rule needs an answer that com
 
 I built a benchmark of 2,000 question--answer pairs from 1,943 RBI and SEBI circulars, master directions and regulations (2006--2026). It covers seven question types and includes 292 trap questions whose answer is not in the document. Every evidence quote is checked word for word against its source, and the train, validation and test splits share no document. I then fine-tuned Qwen3.5-4B with LoRA (rank 16, 21.2 M trainable parameters) on a free T4 GPU. Each training question comes with retrieved passages that include a related but wrong distractor document, and the loss is computed on the answer only.
 
-On 105 held-out questions, fine-tuning raises a composite reliability score from 80.5 to 94.8 (paired bootstrap gain $+14.3$, 90\% CI 10.2--18.6). The fine-tuned model declines all 15 trap questions, against 8 for the base model (McNemar $p=0.016$), and improves numeric recall from 52\% to 87\% and answer F1 from 0.34 to 0.57. Looking at the errors, I found that four of its five refusals of answerable questions happened because retrieval never supplied the evidence, and I found and fixed a scoring bug that had overstated invented numbers. In the second phase I will compare the model with larger open and commercial models, fine-tune more small models, and run ablations with repeated seeds.\par\medskip\noindent\textbf{Code and data:} \url{https://github.com/Fuzail1929/ARGUS_PROJECT}
+On 105 held-out questions, fine-tuning raises a composite reliability score from 80.5 to 94.8 (paired bootstrap gain $+14.3$, 90\% CI 10.2--18.6). The fine-tuned model declines all 15 trap questions, against 8 for the base model (McNemar $p=0.016$), and improves numeric recall from 52\% to 87\% and answer F1 from 0.34 to 0.57. Looking at the errors, I found that four of its five refusals of answerable questions happened because retrieval never supplied the evidence, and I found and fixed a scoring bug that had overstated invented numbers. In the second phase I will compare the model with larger open and commercial models, fine-tune more small models, and run ablations with repeated seeds.\par\medskip\noindent\textbf{Code and data:} \url{https://github.com/Fuzail1929/Dual_Degree_Project}
 
 \tableofcontents
 \listoffigures
@@ -313,7 +313,7 @@ with $\mathrm{Correct}=\tfrac13\big(\mathrm{YN} + \mathrm{NumRecall} + \min(1,\m
 The baseline reported here is the same base model, Qwen3.5-4B\footnote{\url{https://huggingface.co/unsloth/Qwen3.5-4B}}, given the identical system prompt, passages and greedy decoding. This isolates the effect of fine-tuning. Phase 2 adds other small models zero-shot and fine-tuned, larger open models (8--30B) zero-shot, and commercial API models, all on the same prompt and passages.
 
 \section{Implementation and reproducibility}
-Training used Unsloth\footnote{\url{https://github.com/unslothai/unsloth}} with Hugging Face Transformers on a Kaggle T4 GPU (16 GB). Table~\ref{tab:hparams} lists every setting; the optimiser is AdamW with 8-bit optimiser states. The T4 does not support bfloat16, so training ran in float16 mixed precision. Evaluation used greedy decoding with an output limit of 320 tokens (650 for descriptive questions); the base model took 12.2 s per answer and the fine-tuned model 10.3 s, with peak memory of 12.8 and 14.2 GB. \paragraph{Code and data.} The project repository is \url{https://github.com/Fuzail1929/ARGUS_PROJECT}. It contains the benchmark (all 2,000 entries and the splits), the corpus scraper, the authoring and validation tool, the data-building scripts, the Kaggle fine-tuning notebook, the scorer, the saved model outputs and the source of this report. The corpus and the trained adapter are available on request.
+Training used Unsloth\footnote{\url{https://github.com/unslothai/unsloth}} with Hugging Face Transformers on a Kaggle T4 GPU (16 GB). Table~\ref{tab:hparams} lists every setting; the optimiser is AdamW with 8-bit optimiser states. The T4 does not support bfloat16, so training ran in float16 mixed precision. Evaluation used greedy decoding with an output limit of 320 tokens (650 for descriptive questions); the base model took 12.2 s per answer and the fine-tuned model 10.3 s, with peak memory of 12.8 and 14.2 GB. \paragraph{Code and data.} The project repository is \url{https://github.com/Fuzail1929/Dual_Degree_Project}. It contains the benchmark (all 2,000 entries and the splits), the corpus scraper, the authoring and validation tool, the data-building scripts, the Kaggle fine-tuning notebook, the scorer, the saved model outputs and the source of this report. The corpus and the trained adapter are available on request.
 
 \begin{table}[h]
 \centering
