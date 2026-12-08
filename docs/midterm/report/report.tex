@@ -66,11 +66,11 @@
 \pagenumbering{roman}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-A compliance officer who asks about an RBI or SEBI rule needs an answer that comes from the actual circular, with the exact wording, numbers and dates, and needs to be told when the circular does not answer the question. General-purpose language models are poor at this: even with the right document in front of them, they invent verdicts, misquote sources and get thresholds wrong. In this project I ask whether a small open-weight model, fine-tuned on data built for the task, can answer questions about Reserve Bank of India (RBI) and Securities and Exchange Board of India (SEBI) regulations more reliably.
+A compliance officer who asks about an RBI or SEBI rule needs an answer that comes from the actual circular, with the exact wording, numbers and dates, and needs to be told when the circular does not answer the question. General-purpose language models are poor at this, even with the right document in front of them. In this project I ask whether a small open-weight model, fine-tuned on data built for the task, can answer questions about Reserve Bank of India (RBI) and Securities and Exchange Board of India (SEBI) regulations more reliably.
 
-I built a benchmark of 2,000 question--answer pairs from 1,943 RBI and SEBI circulars, master directions and regulations (2006--2026). It covers seven question types and includes 292 trap questions whose answer is not in the document. Every evidence quote is checked word for word against its source, and the train, validation and test splits share no document. I then fine-tuned Qwen3.5-4B with LoRA (rank 16, 21.2 M trainable parameters) on a free T4 GPU. Each training question comes with retrieved passages that include a related but wrong distractor document, and the loss is computed on the answer only.
+I built a benchmark of 2,000 question--answer pairs from 1,943 RBI and SEBI documents (2006--2026), including 292 trap questions whose answer is not in the document. Evidence quotes are checked word for word, and the train and test splits share no document. I fine-tuned Qwen3.5-4B with LoRA on a free T4 GPU, training on retrieved passages that include a related but wrong distractor document, with the loss computed on the answer only.
 
-On 105 held-out questions, fine-tuning raises a composite reliability score from 80.5 to 94.8 (paired bootstrap gain $+14.3$, 90\% CI 10.2--18.6). The fine-tuned model declines all 15 trap questions, against 8 for the base model (McNemar $p=0.016$), and improves numeric recall from 52\% to 87\% and answer F1 from 0.34 to 0.57. Looking at the errors, I found that four of its five refusals of answerable questions happened because retrieval never supplied the evidence, and I found and fixed a scoring bug that had overstated invented numbers. In the second phase I will compare the model with larger open and commercial models, fine-tune more small models, and run ablations with repeated seeds.\par\medskip\noindent\textbf{Code and data:} \url{https://github.com/Fuzail1929/Dual_Degree_Project}
+On 105 held-out questions, fine-tuning raises a composite reliability score from 80.5 to 94.8 (paired bootstrap gain $+14.3$, 90\% CI 10.2--18.6). The fine-tuned model declines all 15 trap questions, against 8 for the base model, and improves numeric recall from 52\% to 87\%. Most of its remaining refusals happen because retrieval never supplied the evidence. In the second phase I will compare it with larger open and commercial models and run ablations with repeated seeds.\par\medskip\noindent\textbf{Code and data:} \url{https://github.com/Fuzail1929/Dual_Degree_Project}
 
 \tableofcontents
 \listoffigures
@@ -115,13 +115,13 @@ So far I have produced:
 \section{Report structure}
 The report follows the order in which the work was done.
 \begin{itemize}
-  \item \textbf{Chapter~\ref{ch:related}, Related work}, groups prior work into domain models and benchmarks, grounded generation, abstention, parameter-efficient fine-tuning and structure-guided systems, and ends with a comparison table that sets out the gap (Table~\ref{tab:gap}).
+  \item \textbf{Chapter~\ref{ch:related}, Related work}, groups prior work into domain models and benchmarks, grounded generation, abstention, parameter-efficient fine-tuning and structure-guided systems, summarises the findings of my literature study (Section~\ref{sec:litfindings}), and ends with a comparison table that sets out the gap (Table~\ref{tab:gap}).
   \item \textbf{Chapter~\ref{ch:method}, Methodology}, covers how training contexts are built, the output format, LoRA, and the answer-only loss, with pseudocode and the reasons for each design choice.
   \item \textbf{Chapter~\ref{ch:data}, Datasets and experimental setup}, describes the corpus, how the benchmark was built and checked, the leakage-free splits, the metrics and all hyperparameters.
   \item \textbf{Chapter~\ref{ch:results}, Preliminary results}, reports the base-versus-fine-tuned comparison with confidence intervals, results by question type, training curves, and an error analysis.
   \item \textbf{Chapter~\ref{ch:plan}, Work plan}, sets out what remains, the Phase 2 research questions and a bi-weekly schedule.
 \end{itemize}
-The appendices give the exact prompt, the data format and a training example (Appendix~\ref{app:prompt}), example outputs from both models (Appendix~\ref{app:examples}), scoring details (Appendix~\ref{app:scoring}) and per-type results (Appendix~\ref{app:pertype}). Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
+The appendices give the exact prompt, the data format and a training example (Appendix~\ref{app:prompt}), example outputs from both models (Appendix~\ref{app:examples}), scoring details (Appendix~\ref{app:scoring}), per-type results (Appendix~\ref{app:pertype}) and slides from my two literature presentations (Appendix~\ref{app:slides}). Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
 
 % ================================================================== 2
 \chapter{Related Work}\label{ch:related}
@@ -142,8 +142,31 @@ SQuAD~2.0 showed that reading-comprehension models trained only on answerable qu
 \section{Parameter-efficient fine-tuning}
 The survey of \citet{parthasarathy2024ultimate} describes a seven-stage fine-tuning pipeline (data preparation, model initialisation, training set-up, fine-tuning, evaluation, deployment, monitoring) and a taxonomy of parameter-efficient fine-tuning (PEFT) methods: adapter-based, soft-prompt, selective, reparameterised and hybrid. Among reparameterised methods, LoRA \citep{hu2022lora} learns a low-rank update to frozen weights. QLoRA \citep{dettmers2023qlora} adds 4-bit quantisation of the base model to cut memory further, and DoRA \citep{liu2024dora} decomposes weights into magnitude and direction to narrow the gap to full fine-tuning. I use 16-bit LoRA here, and in the second phase I compare LoRA, QLoRA and DoRA directly.
 
-\section{Structure-guided and neuro-symbolic systems}
+\section{Structure-guided, graph-based and neuro-symbolic systems}
 A complementary line of work makes reasoning explicit. Logic-LM translates problems into symbolic form and delegates inference to a solver \citep{pan2023logiclm}. ARGUS \citep{yang2025argus} parses an essay into an argument graph, detects flaws with a relational graph network, and conditions a fine-tuned T5 generator on the detected flaws; its ablation showed that explicit structure beat feeding the same graph to the model as text. My current system takes a lighter version of this idea: the structure is imposed through the training data and output format (quote-backed answers, explicit abstention), not through a separate symbolic module. A symbolic verification stage is a possible extension in Phase 2.
+
+Graphs also help retrieval. GraphRAG builds an entity knowledge graph from a corpus with an LLM and summarises communities of related entities; on global questions over corpora of about a million tokens, it gives more comprehensive and diverse answers than conventional RAG \citep{edge2024graphrag}. For representing financial knowledge formally, the Financial Industry Business Ontology (FIBO) defines unambiguous shared meanings for financial concepts so that data from different sources can be reconciled \citep{bennett2013fibo}.
+
+\section{Findings from my literature study}\label{sec:litfindings}
+During Phase 1 I studied the papers below in depth and presented two of them: the fine-tuning survey of \citet{parthasarathy2024ultimate} and the ARGUS paper \citep{yang2025argus}. I also wrote a research proposal for a neuro-symbolic extension of this project. Table~\ref{tab:litfindings} records what I took from each, and Appendix~\ref{app:slides} reproduces key slides from the two presentations.
+
+\begin{table}[h]
+\centering
+\caption[Findings from the literature study]{Each study shaped a concrete design choice: the fine-tuning recipe, the structured output, the planned ablations, and the Phase 2 extensions.}
+\label{tab:litfindings}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+Source & Key finding & How it shapes this project \\
+\midrule
+Fine-tuning survey \citep{parthasarathy2024ultimate} (presented) & Fine-tuning is a seven-stage lifecycle, from data preparation to monitoring, not a single training step. PEFT methods such as LoRA, QLoRA and DoRA approach full fine-tuning at a fraction of the memory; learning rate, batch size and epochs are the key hyperparameters. & I organised the project along this pipeline, chose LoRA so that training fits a free 16 GB GPU, tracked epochs (one is enough, Section~\ref{sec:ablations}), and planned a LoRA vs QLoRA vs DoRA comparison. \\
+ARGUS \citep{yang2025argus} (presented) & A fine-tuned T5-Large guided by an explicit argument graph beat zero-shot and Tree-of-Thought GPT-4 on all four expert-rated criteria (accuracy 4.22 vs 4.01). Reasoning over the graph beat giving the same graph as text (4.22 vs 3.65). Errors in the first stage cascade into later ones. & The premise that a small model with explicit structure can beat a large prompted one; a structured output (answer plus verified evidence) instead of free text; ablations framed as questions; and attention to cascading errors, which appear here as retrieval misses. \\
+GraphRAG \citep{edge2024graphrag} & An LLM-built entity graph with community summaries answers corpus-wide questions more comprehensively than conventional RAG. & Multi-hop questions link amendments to the regulations they change; a graph of documents and cross-references is a candidate retrieval upgrade for Phase 2. \\
+FIBO \citep{bennett2013fibo} & A formal ontology gives financial concepts one unambiguous meaning across data sources. & A shared vocabulary for entities, obligations and thresholds if a structured verifier is added. \\
+My research proposal (ARGUS-Compliance) & Separating language understanding (a neural parser) from compliance reasoning (a knowledge graph and rule engine) could make verdicts traceable and repeatable. & A longer-term extension. My error analysis shows where such a verifier would help most: checking that quotes and numbers come from the passages, and declining when evidence is missing. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Research gap}
 Table~\ref{tab:gap} compares representative work along the properties this project targets.
@@ -271,7 +294,7 @@ The checks establish that quotes are real and formats are right; they do not est
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.72\textwidth]{fig_dataset.png}
+\includegraphics[width=0.62\textwidth]{fig_dataset.png}
 \caption[Question types in the benchmark]{Factual and numeric questions dominate, but 292 unanswerable traps (15\%) give enough signal to measure abstention.}
 \label{fig:dataset}
 \end{figure}
@@ -330,7 +353,9 @@ with $\mathrm{Correct}=\tfrac13\big(\mathrm{YN} + \mathrm{NumRecall} + \min(1,\m
 The baseline reported here is the same base model, Qwen3.5-4B\footnote{\url{https://huggingface.co/unsloth/Qwen3.5-4B}}, given the identical system prompt, passages and greedy decoding. This isolates the effect of fine-tuning. Phase 2 adds other small models zero-shot and fine-tuned, larger open models (8--30B) zero-shot, and commercial API models, all on the same prompt and passages.
 
 \section{Implementation and reproducibility}
-Training used Unsloth\footnote{\url{https://github.com/unslothai/unsloth}} with Hugging Face Transformers on a Kaggle T4 GPU (16 GB). Table~\ref{tab:hparams} lists every setting; the optimiser is AdamW with 8-bit optimiser states. The T4 does not support bfloat16, so training ran in float16 mixed precision. Evaluation used greedy decoding with an output limit of 320 tokens (650 for descriptive questions); the base model took 12.2 s per answer and the fine-tuned model 10.3 s, with peak memory of 12.8 and 14.2 GB. \paragraph{Code and data.} The project repository is \url{https://github.com/Fuzail1929/Dual_Degree_Project}. It contains the benchmark (all 2,000 entries and the splits), the corpus scraper, the authoring and validation tool, the data-building scripts, the Kaggle fine-tuning notebook, the scorer, the saved model outputs and the source of this report. The corpus and the trained adapter are available on request.
+Training used Unsloth\footnote{\url{https://github.com/unslothai/unsloth}} with Hugging Face Transformers on a Kaggle T4 GPU (16 GB). Table~\ref{tab:hparams} lists every setting; the optimiser is AdamW with 8-bit optimiser states. The T4 does not support bfloat16, so training ran in float16 mixed precision. Evaluation used greedy decoding with an output limit of 320 tokens (650 for descriptive questions); the base model took 12.2 s per answer and the fine-tuned model 10.3 s, with peak memory of 12.8 and 14.2 GB. \paragraph{Existing components and my implementation.} The project builds on existing models and libraries: the Qwen3.5-4B weights; Unsloth, Hugging Face Transformers and PEFT\footnote{\url{https://github.com/huggingface/peft}} for training; \texttt{rank\_bm25}\footnote{\url{https://github.com/dorianbrown/rank_bm25}} for BM25 ranking; PyMuPDF\footnote{\url{https://github.com/pymupdf/PyMuPDF}} and BeautifulSoup for extracting text from the regulators' PDFs and web pages; and MLX-LM\footnote{\url{https://github.com/ml-explore/mlx-lm}} for local zero-shot runs. My own implementation is everything specific to this project: the corpus scraper, the benchmark plan and validation checks, the document-level split, the context builder with forced evidence and distractors, the training notebook (answer-only masking, batching and evaluation loop), the reliability scorer, and all the analysis.
+
+\paragraph{Code and data.} The project repository is \url{https://github.com/Fuzail1929/Dual_Degree_Project}. It contains the benchmark (all 2,000 entries and the splits), the corpus scraper, the authoring and validation tool, the data-building scripts, the Kaggle fine-tuning notebook, the scorer, the saved model outputs and the source of this report. The corpus and the trained adapter are available on request.
 
 \begin{table}[h]
 \centering
@@ -384,7 +409,7 @@ Output format followed & 100\% & 100\% \\
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.85\textwidth]{fig_headline.png}
+\includegraphics[width=0.75\textwidth]{fig_headline.png}
 \caption[Headline metrics with confidence intervals]{The largest gains are in abstention (+47 points) and numeric recall (+35); every fine-tuned interval lies above the base estimate. Error bars: 90\% bootstrap CI over questions.}
 \label{fig:headline}
 \end{figure}
@@ -396,7 +421,7 @@ The fine-tuned model is also faster (10.3 against 12.2 s per answer), because it
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.8\textwidth]{fig_per_type.png}
+\includegraphics[width=0.7\textwidth]{fig_per_type.png}
 \caption[Results by question type]{Fine-tuning roughly doubles F1 on factual, numeric and multi-hop questions and quintuples it on yes/no questions, while descriptive answers do not move under token F1. Unanswerable: share of traps declined.}
 \label{fig:pertype}
 \end{figure}
@@ -406,10 +431,19 @@ The fine-tuned model is also faster (10.3 against 12.2 s per answer), because it
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.8\textwidth]{fig_loss.png}
+\includegraphics[width=0.7\textwidth]{fig_loss.png}
 \caption[Training and validation loss]{The model learns the output format within 50 steps; validation loss is flat after epoch 1 (0.386 to 0.383), so further epochs add cost without benefit.}
 \label{fig:loss}
 \end{figure}
+
+\section{Initial ablations}\label{sec:ablations}
+\textbf{Three comparisons already available from Phase 1 show where the gains come from.} Each holds everything else fixed.
+\begin{itemize}
+  \item \textbf{Fine-tuning vs prompting alone.} With the identical prompt, passages and decoding, fine-tuning adds 14.3 composite points (90\% CI 10.2--18.6). This isolates the contribution of the training data and recipe.
+  \item \textbf{One vs two epochs.} Validation loss is 0.386 after one epoch and 0.383 after two, so the second epoch adds almost nothing. Phase 2 therefore trains for one epoch.
+  \item \textbf{How false refusal is measured.} Counting all answerable questions gives 6\% false refusals for the fine-tuned model; counting only questions whose evidence was retrieved gives 1\%. The gap comes from retrieval, not from the model (Section~\ref{sec:error}).
+\end{itemize}
+All results so far come from one training run, so they are reported with bootstrap intervals over questions rather than mean $\pm$ standard deviation over runs. Phase 2 repeats each configuration with three seeds and runs the full ablations (rank, PEFT method, distractor, data size).
 
 \section{Error analysis}\label{sec:error}
 
@@ -501,7 +535,7 @@ Figure~\ref{fig:gantt} shows the plan in two-week blocks, and Table~\ref{tab:pla
 \centering
 \caption[Bi-weekly work plan]{Bi-weekly plan for Phase 2. Each block ends with a concrete check.}
 \label{tab:plan}
-\small
+\footnotesize
 \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.3cm}}
 \toprule
 Block (2027) & Work & Deliverable & Done when \\
@@ -697,6 +731,30 @@ Unanswerable & -- & -- & 8 & \best{15} & 0.75 & -- \\
 \end{tabular}
 \end{table}
 
-The fine-tuned model's three temporal refusals and two descriptive refusals are the five false refusals analysed in Section~\ref{sec:error}; four of them had no gold evidence in the passages. On unanswerable questions the fine-tuned model gives no quotes at all, so its quote score is not defined.
+Table~\ref{tab:pertype} breaks the results down by question type. The fine-tuned model's three temporal refusals and two descriptive refusals are the five false refusals analysed in Section~\ref{sec:error}; four of them had no gold evidence in the passages. On unanswerable questions the fine-tuned model gives no quotes at all, so its quote score is not defined.
+
+% ------------------------------------------------------------------ E
+\chapter{Literature Study Presentations}\label{app:slides}
+I presented two papers during Phase 1. Key slides from each are reproduced below; the findings are summarised in Table~\ref{tab:litfindings}.
+
+\section{Fine-tuning survey}
+The presentation covered the evolution of language models, types of fine-tuning, the seven-stage fine-tuning pipeline, key hyperparameters, PEFT methods (adapters, LoRA, QLoRA, DoRA, half fine-tuning), mixture of experts and mixture of agents, and the open challenges of scalability, privacy, safety and accountability.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{slides_finetuning_survey.png}
+\caption[Slides: fine-tuning survey]{Key slides from my presentation of \citet{parthasarathy2024ultimate}: the seven-stage pipeline, the hyperparameters that control training, full fine-tuning vs PEFT, LoRA, a comparison of LoRA, QLoRA and DoRA, and the main challenges.}
+\label{fig:slides_ft}
+\end{figure}
+
+\section{ARGUS paper}
+The presentation covered the ARGUS pipeline (argument-graph parser, relational GCN flaw detector, flaw-conditioned feedback generator), its taxonomy of seven argument flaws, the datasets and baselines, the expert evaluation, and its limitations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{slides_argus_paper.png}
+\caption[Slides: ARGUS paper]{Key slides from my presentation of \citet{yang2025argus}: the architecture, the flaw-guided generator, the flaw taxonomy, the experimental setup, the expert ratings in which ARGUS beats every baseline including GPT-4, and the limitations.}
+\label{fig:slides_argus}
+\end{figure}
 
 \end{document}
