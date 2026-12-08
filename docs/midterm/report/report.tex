@@ -111,7 +111,7 @@ The report follows the order in which the work was done.
   \item \textbf{Chapter~\ref{ch:method}, Methodology}, covers how training contexts are built, the output format, LoRA, and the answer-only loss, with pseudocode and the reasons for each design choice.
   \item \textbf{Chapter~\ref{ch:data}, Datasets and experimental setup}, describes the corpus, how the benchmark was built and checked, the leakage-free splits, the metrics and all hyperparameters.
   \item \textbf{Chapter~\ref{ch:results}, Preliminary results}, reports the base-versus-fine-tuned comparison with confidence intervals, results by question type, training curves, and an error analysis.
-  \item \textbf{Chapter~\ref{ch:plan}, Work plan}, sets out what remains, the Phase 2 research questions, a bi-weekly schedule, the compute budget, decision points and risks.
+  \item \textbf{Chapter~\ref{ch:plan}, Work plan}, sets out what remains, the Phase 2 research questions and a bi-weekly schedule.
 \end{itemize}
 Appendix~\ref{app:prompt} gives the exact prompt and worked examples, and Appendix~B the per-type scores. Readers short of time can go straight to Table~\ref{tab:main} for the main result and Section~\ref{sec:error} for what the errors show.
 
@@ -135,7 +135,7 @@ SQuAD~2.0 showed that reading-comprehension models trained only on answerable qu
 The survey of \citet{parthasarathy2024ultimate} describes a seven-stage fine-tuning pipeline (data preparation, model initialisation, training set-up, fine-tuning, evaluation, deployment, monitoring) and a taxonomy of parameter-efficient fine-tuning (PEFT) methods: adapter-based, soft-prompt, selective, reparameterised and hybrid. Among reparameterised methods, LoRA \citep{hu2022lora} learns a low-rank update to frozen weights. QLoRA \citep{dettmers2023qlora} adds 4-bit quantisation of the base model to cut memory further, and DoRA \citep{liu2024dora} decomposes weights into magnitude and direction to narrow the gap to full fine-tuning. I use 16-bit LoRA here, and in the second phase I compare LoRA, QLoRA and DoRA directly.
 
 \section{Structure-guided and neuro-symbolic systems}
-A complementary line of work makes reasoning explicit. Logic-LM translates problems into symbolic form and delegates inference to a solver \citep{pan2023logiclm}. ARGUS \citep{yang2025argus} parses an essay into an argument graph, detects flaws with a relational graph network, and conditions a fine-tuned T5 generator on the detected flaws; its ablation showed that explicit structure beat feeding the same graph to the model as text. My current system takes a lighter version of this idea: the structure is imposed through the training data and output format (quote-backed answers, explicit abstention), not through a separate symbolic module. A symbolic verification stage is a possible extension (Section~\ref{sec:risk}).
+A complementary line of work makes reasoning explicit. Logic-LM translates problems into symbolic form and delegates inference to a solver \citep{pan2023logiclm}. ARGUS \citep{yang2025argus} parses an essay into an argument graph, detects flaws with a relational graph network, and conditions a fine-tuned T5 generator on the detected flaws; its ablation showed that explicit structure beat feeding the same graph to the model as text. My current system takes a lighter version of this idea: the structure is imposed through the training data and output format (quote-backed answers, explicit abstention), not through a separate symbolic module. A symbolic verification stage is a possible extension in Phase 2.
 
 \section{Research gap}
 Table~\ref{tab:gap} compares representative work along the properties this project targets.
@@ -445,7 +445,7 @@ Most of the remaining weaknesses lie outside the model. My first priority is ret
 \end{itemize}
 
 % ================================================================== 6
-\chapter{Work Plan and Risk Mitigation}\label{ch:plan}
+\chapter{Work Plan}\label{ch:plan}
 
 Phase 1 produced the benchmark, a working fine-tuning and scoring pipeline, and a first result on one model. Phase 2 (January--May 2027) has to turn that result into a claim that holds up: against stronger baselines, across models, with repeated runs, and under harder conditions.
 
@@ -510,75 +510,6 @@ Apr 26--May 23 & Error analysis per model; thesis; release of data, code and ada
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\section{Compute budget}
-All training runs on Kaggle's free T4 GPUs, which allow 30 GPU-hours a week in sessions of up to 12 hours. The first run (two epochs, with evaluation of both models) finished within one session. Since validation loss is flat after one epoch, Phase 2 runs use one epoch.
-
-To keep the plan within budget, I will run each ablation setting once, and repeat with three seeds only the chosen configuration and the final model of each family. That gives about 20 training runs in total (Table~\ref{tab:budget}). At an assumed 2--3 GPU-hours per one-epoch run, to be measured on the first v2 run, this needs 40--60 GPU-hours across 12 weeks, well inside the 360 hours available. Evaluation is cheap by comparison: about 20 minutes per model for 105 questions.
-
-\begin{table}[h]
-\centering
-\caption[Planned training runs]{Planned training runs for Phase 2.}
-\label{tab:budget}
-\small
-\begin{tabular}{lr}
-\toprule
-Experiment & Training runs \\
-\midrule
-v2 recipe on Qwen3.5-4B & 1 \\
-Two more base models & 2 \\
-LoRA rank 8 and 32 & 2 \\
-DoRA and QLoRA & 2 \\
-Without distractor & 1 \\
-Training-set size 50/60/70\% & 3 \\
-Extra seeds for chosen configuration and final models (2 each $\times$ 4) & 8 \\
-\midrule
-Total & about 20 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Decision points}
-Four dated checkpoints keep the plan on track:
-\begin{itemize}
-  \item \textbf{January 31 (baselines in).} If a zero-shot baseline already beats the fine-tuned model on abstention and quoting, the thesis shifts from ``small beats large'' to ``what fine-tuning adds at each model size''.
-  \item \textbf{February 14 (v2 trained).} If v2 does not reduce false refusals without losing trap abstention, I keep the v1 recipe and spend the time on retrieval instead.
-  \item \textbf{March 28 (configuration frozen).} No new training variants after this date; any ablation not finished is dropped, starting with the 60\% data point.
-  \item \textbf{April 25 (results frozen).} Only analysis and writing after this date.
-\end{itemize}
-
-\section{Risks and fallback plans}\label{sec:risk}
-Table~\ref{tab:risk} lists the main risks, how likely and how serious each is, the early sign to watch for, and the fallback.
-
-\begin{table}[h]
-\centering
-\caption[Risks and mitigations]{Main risks for Phase 2. L = likelihood, I = impact (L/M/H = low, medium, high).}
-\label{tab:risk}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} c c >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
-\toprule
-Risk & L & I & Early sign & Fallback \\
-\midrule
-GPU quota too small for all runs & M & M & A one-epoch run takes over 4 h & QLoRA for larger models; fewer seeds on ablations; drop the 60\% data point first \\
-Library or model-version breakage & M & M & Notebook errors after package updates (seen twice in Phase 1) & Pin library versions in the notebook; keep the working environment recorded \\
-Retrieval remains the bottleneck & H & M & Many answerable items still lack evidence after the fix & Report metrics conditioned on retrieval; optional structured verifier that checks quotes and numbers before answering, inspired by ARGUS \citep{yang2025argus} \\
-Fine-tuned model does not beat larger models & M & H & Baseline table (Jan 31) & Report every metric with intervals; frame the result as reliability per unit of cost and on-premises deployability \\
-LLM-judge bias & M & M & Low agreement with the 50 human ratings & Use a judge from a different model family; report agreement; fall back to human ratings on a sample \\
-Benchmark errors (no human review yet) & M & M & Spot-check finds faulty items & Correct or drop faulty items before final runs; report the error rate \\
-API cost or terms of use & L & L & Cost per 1,000 answers above budget & Only the 200 public test questions are sent; batch requests; fewer API models \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Final deliverables}
-By the final defence, the project will deliver:
-\begin{enumerate}
-  \item a results table of all models and metrics, with intervals;
-  \item ablation, robustness and learning-curve results;
-  \item an error analysis for each model;
-  \item a public release of the benchmark, code, training notebook and adapters;
-  \item the thesis.
-\end{enumerate}
 
 % ------------------------------------------------------------------ references
 \clearpage
